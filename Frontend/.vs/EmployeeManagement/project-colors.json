@@ -1,0 +1,21 @@
+{
+  "Version": 1,
+  "ProjectMap": {
+    "8b8d3fa8-84a7-4e84-9444-f8b2bf322eba": {
+      "ProjectGuid": "8b8d3fa8-84a7-4e84-9444-f8b2bf322eba",
+      "DisplayName": "EmployeeManagement",
+      "ColorIndex": 0
+    },
+    "7e4de265-8722-443d-8d33-872b6426ab19": {
+      "ProjectGuid": "7e4de265-8722-443d-8d33-872b6426ab19",
+      "DisplayName": "Data.Models",
+      "ColorIndex": 1
+    },
+    "a2fe74e1-b743-11d0-ae1a-00a0c90fffc3": {
+      "ProjectGuid": "a2fe74e1-b743-11d0-ae1a-00a0c90fffc3",
+      "DisplayName": "Miscellaneous Files",
+      "ColorIndex": -1
+    }
+  },
+  "NextColorIndex": 2
+}

@@ -1,0 +1,891 @@
+// import React from 'react';
+import { useState, useEffect } from 'react';
+import {useParams} from "react-router-dom"
+import fileDownload from 'js-file-download';
+import { sentenceCase } from 'change-case';
+import FileSaver, { saveAs } from 'file-saver';
+
+import {
+  MDBCol,
+  MDBContainer,
+  MDBRow,
+  MDBCard,
+  MDBCardText,
+  MDBCardTitle,
+  MDBCardBody,
+  MDBCardImage,
+  MDBBtn,
+  MDBBreadcrumb,
+  MDBBreadcrumbItem,
+  MDBProgress,
+  MDBProgressBar,
+  MDBIcon,
+  MDBListGroup,
+  MDBListGroupItem,
+  MDBTable, 
+  MDBTableHead, 
+  MDBTableBody
+} from 'mdb-react-ui-kit';
+import {
+  Button,
+  Switch,
+  InputLabel,
+  MenuItem,
+  FormControl,
+  Select,
+  TextField,
+  autocompleteClasses,
+  Container,
+  Stack,
+  Grid,
+  Typography
+} from "@mui/material"
+import Card from '@mui/material/Card';
+import { useForm } from "react-hook-form";
+import Box from '@mui/material/Box';
+import SendIcon from '@mui/icons-material/Send';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+
+import { fontWeight } from '@mui/system';
+import axios from 'axios';
+import Popup from '../../components/Popup';
+
+import Label from '../../components/label';
+import NewUpload from './NewUpload';
+import { variables } from "../../variables";
+
+import Notification from '../../components/Notifications';
+import NewRecommendation from './NewRecommendation';
+import Caupdate from './Caupdate';
+import { useAuthContext } from '../../auth/useAuthContext';
+
+
+
+
+export default function Profile(props) {
+  const { user } = useAuthContext();
+  const params = useParams()
+  const userId = params.userId
+
+  const [values, setValues] = useState([]);
+  const [option, setOption] = useState('');
+  const [comments, setComments] = useState([]);
+  const [value, setValue]=useState('')
+  const [row, setRows] = useState({});
+  const [file, setFiles]=useState('')
+  const [uploaddocuments, SetUploadDocuments] = useState(null)
+  const [openUpload, setUpload] = useState(false)
+  const [openRecommend, setRecommend] = useState(false)
+  const [recommendation, SetRecommendation] = useState(null)
+  const [openPopup, setOpenPopup] = useState(false)
+  const [comment, setComment] = useState(null)
+  const [recommended, setRecommended] = useState([])
+  const [approved, setApproved] = useState(null)
+  const [declined, setDeclined] = useState(null)
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    mode: "onBlur"
+});
+  const [notify, setNotify] = useState({ isOpen: false, message: '', type: '' })
+
+  const registerOptions = {
+    status:'',
+    }
+  // const [Titles, setTitles] = useState([]);
+    const getUploads = async () => {
+        try {
+            const Endpoint = `Upload/${userId}`
+            const data = await axios.get(variables.API_URL + Endpoint);
+
+            setValues(data.data)
+
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+    const getFile = async (row) => {
+     
+      axios({
+        url: `https://localhost:7015/api/Upload/download/${row.id}`, // your url
+        method: 'POST',
+        responseType: 'blob', // important
+    }).then((res) => {
+      FileSaver.saveAs(res.data, row.filepath)
+    });
+  }
+
+    const getApp = async () => {
+      try {
+          const Endpoint = `FullApplications/${userId}`
+          const data = await axios.get(variables.API_URL + Endpoint);
+
+          setRows(data.data)
+
+      }
+      catch (e) {
+          console.log(e);
+      }
+  }
+
+  const getComments = async () => {
+    try {
+        const Endpoint = `Recommend/${userId}`
+        const data = await axios.get(variables.API_URL + Endpoint);
+
+        setComments(data.data)
+
+    }
+    catch (e) {
+        console.log(e);
+    }
+}
+
+  const getrecommended = async () => {
+    try {
+      const Endpoint = `Voting/${userId}`
+      const data = await axios.get(variables.API_URL + Endpoint);
+
+      setRecommended(data.data)
+
+    }
+    catch (e) {
+      console.log(e);
+    }
+  }
+
+  const openUploadForm = userId =>{
+    SetUploadDocuments(userId)
+    setUpload(true)
+  
+  }
+
+  const openRecommendForm=row=>{
+    SetRecommendation(row)
+    setRecommend(true)
+  
+  }
+
+  const opencaRecommendForm=row=>{
+    setComment(row)
+    setOpenPopup(true)
+  
+  }
+
+  const  updateRecommendForm=row=>{
+    SetRecommendation(row)
+    setRecommend(true)
+  }
+    useEffect(() => {
+      getUploads();
+        getApp();
+        getComments();
+        setOption(row.status);
+      getrecommended();
+    }, []);
+
+
+    const insernewdata=(values)=> {
+       
+      const Endpoint = 'Recommend'
+      axios.post(variables.API_URL+Endpoint,{
+        recommendation: values.recommendation,
+        role:user.role,
+        application:userId
+        
+        
+         })
+          .then((response) => {
+             
+              setNotify({
+                  isOpen: true,
+                  message: 'Recommendation Successfuly Submited',
+                  type: 'success'
+              }
+            
+              )
+    
+              setRecommend(false)
+
+                const Newcomment = response.data;
+
+        setComments(oldrows => [...oldrows, Newcomment])
+              
+          })
+          .catch((e) => {
+              console.log("Hello errors")
+              setNotify({
+                  isOpen: true,
+                  message: 'Employee not hired',
+                  type: 'error'
+              }
+              )
+          })
+    }
+
+    const updateStatus=(values)=> {
+      const Endpoint = 'IndividualApp'
+      axios.put(variables.API_URL+Endpoint,{
+        id:userId,
+       status:values.status,
+       customerid: row.customerid,
+       purpose: row.purpose,
+       amount: row.amount,
+       tenure: row.tenure,
+       contribution: row.contribution,
+       profitrate: row.profitrate,
+       profitamount:row.profitamount,
+       totalamount: row.totalamount,
+       monthlyinstallment: row.monthlyinstallment,
+       securitydetails:row.securitydetails,
+       securitydescription:row.securitydescription,
+       sourceofpayment: row.sourceofpayment,
+       value: row.value,
+       condition:row.condition,
+       RM:row.RM,
+       CA:row.ca
+   
+        
+         })
+          .then((response) => {
+             
+              setNotify({
+                  isOpen: true,
+                  message: 'Status Successfuly Submited',
+                  type: 'success'
+              }
+            
+              )
+           
+    
+          })
+          .catch((e) => {
+              console.log("Hello errors")
+              setNotify({
+                  isOpen: true,
+                  message: 'Employee not hired',
+                  type: 'error'
+              }
+              )
+          })
+  }
+
+ const updatecaStatus=(values)=> {
+    const Endpoint = 'IndividualApp'
+    axios.put(variables.API_URL+Endpoint,{
+      id:userId,
+     status:values.status,
+     customerid: row.customerid,
+     purpose: row.purpose,
+     amount: row.amount,
+     tenure: row.tenure,
+     contribution: row.contribution,
+     profitrate: row.profitrate,
+     profitamount:row.profitamount,
+     totalamount: row.totalamount,
+     monthlyinstallment: row.monthlyinstallment,
+     securitydetails:row.securitydetails,
+     securitydescription:row.securitydescription,
+     sourceofpayment: row.sourceofpayment,
+     value: row.value,
+     condition:row.condition,
+     RM:row.RM,
+     ca:values.recommendation,
+     
+      
+       })
+        .then((response) => {
+           
+            setNotify({
+                isOpen: true,
+                message: 'Recommendation Successfuly Submited',
+                type: 'success'
+            }
+          
+            )
+
+            setOpenPopup(false)
+
+          getApp();
+  
+        })
+        .catch((e) => {
+            console.log("Hello errors")
+            setNotify({
+                isOpen: true,
+                message: 'Employee not hired',
+                type: 'error'
+            }
+            )
+        })
+}
+
+  const handleapi = (e) => {
+  
+    axios.post(`https://localhost:7015/api/Voting/evaluate/${userId}`).then((res) => {
+      setNotify({
+        isOpen: true,
+        message: 'Evalution done',
+        type: 'success'
+      })
+      setUpload(false)
+    
+
+    })
+  }
+  
+
+    function handleError(event) { }
+    const label = { inputProps: { 'aria-label': 'Switch demo' } };
+  return (
+    <>
+   <section style={{ backgroundColor: '#fafafa' }}>
+      <MDBContainer className="py-5">
+
+        <MDBRow>
+          <MDBCol lg="8">
+            <MDBCard className="mb-1">
+              <MDBCardBody className="text-center">
+     
+  <MDBTable bordered borderColor="primary">
+      <MDBTableHead>
+      <tr>
+                            <td colSpan={2}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>Customer Details</Box>
+                            </td>
+                        </tr>
+      
+      </MDBTableHead>
+      
+      <MDBTableBody>
+      <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Customer Name:</th>
+          <td>{row.customername}</td>
+         
+        </tr>
+        
+        <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Account:</th>
+          <td>{row.account}</td>
+         
+        </tr>
+        <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Employment Type:</th>
+          <td>{row.employmenttype}</td>
+         
+        </tr>
+        <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Position:</th>
+          <td>{row.position}</td>
+         
+        </tr>
+        <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Home Address:</th>
+          <td>{row.homeaddress}</td>
+         
+        </tr>
+        <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Telephone:</th>
+          <td>{row.mobile}</td>
+         
+        </tr>
+
+        <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Salary:</th>
+          <td>{row.netmonthsalary}</td>
+         
+        </tr>
+
+        <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Date of Joining:</th>
+          <td>{row.datejoining}</td>
+         
+        </tr>
+
+        <tr>
+          <th style={{fontWeight:"bold", textAlign:"left"}}>Previous Employer:</th>
+          <td>{row.preemployer}</td>
+         
+        </tr>
+      
+      </MDBTableBody>
+    </MDBTable>
+
+              </MDBCardBody>
+            </MDBCard>
+
+            
+          </MDBCol>
+          <MDBCol lg="8">
+            <MDBCard className="mb-4">
+              <MDBCardBody>
+              <MDBTable bordered borderColor="primary">
+      <MDBTableHead>
+      <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>1. Application Details</Box>
+                            </td>
+                        </tr>
+      
+      </MDBTableHead>
+      
+      <MDBTableBody>
+      <tr>
+          <th scope='col'>Purpose</th>
+          <th scope='col'>Amount</th>
+          <th scope='col'>Facilty Period</th>
+        </tr>
+        <tr>
+          <th scope='row'>{row.purpose}</th>
+          <td>{row.amount}</td>
+          <td>{row.tenure}</td>
+       
+        </tr>
+      
+      
+      </MDBTableBody>
+    </MDBTable>
+
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+      <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>2. Details of Financing</Box>
+                            </td>
+                        </tr>
+      </MDBTableHead>
+      <MDBTableBody>
+      <tr>
+          <th scope='col'>Amount Requested</th>
+          <th scope='col'>Contribution</th>
+          <th scope='col'>Profit Rate</th>
+          <th scope='col'>Profit Amount</th>
+          <th scope='col'>Tenor</th>
+        </tr>
+        <tr>
+          <th scope='row'>{row.amount}</th>
+          <td>{row.contribution}</td>
+          <td>{row.profitrate}</td>
+          <td>{row.profitamount}</td>
+          <td>{row.tenure}</td>
+        </tr>
+      </MDBTableBody>
+    </MDBTable>
+
+  
+
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+     
+                        <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>3. Existing Facilities at EAB </Box>
+                            </td>
+                        </tr>
+                   
+      </MDBTableHead>
+      <MDBTableBody>
+      <tr>
+          <th scope='col'>Facility Type</th>
+          <th scope='col'>Amount Disbursed</th>
+          <th scope='col'>Outstanding</th>
+          <th scope='col'>Profit Rate</th>
+          <th scope='col'>Total Profit</th>
+          <th scope='col'>Maturity Date</th>
+          <th scope='col'>Monthly Installment</th>
+        </tr>
+        <tr>
+          <th scope='row'>{row.facilityType}</th>
+          <td>{row.amountdisbursed}</td>
+          <td>{row.outstanding}</td>
+          <td>{row.exprofitrate}</td>
+          <td>{row.totalprofit}</td>
+          <td>{row.maturitydate}</td>
+          <td>{row.exmonthlyinstallment}</td>
+        </tr>
+      </MDBTableBody>
+    </MDBTable>
+
+    
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+     
+                        <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>4. Existing Facilities of other banks </Box>
+                            </td>
+                        </tr>
+                   
+      </MDBTableHead>
+      <MDBTableBody>
+      <tr>
+          <th scope='col'>Facility Type</th>
+          <th scope='col'>Amount Disbursed</th>
+          <th scope='col'>Outstanding</th>
+          <th scope='col'>Profit Rate</th>
+          <th scope='col'>Total Profit</th>
+          <th scope='col'>Maturity Date</th>
+          <th scope='col'>Monthly Installment</th>
+        </tr>
+        <tr>
+        <th scope='row'>{row.facilityType}</th>
+          <td>{row.amountdisbursed}</td>
+          <td>{row.outstanding}</td>
+          <td>{row.exprofitrate}</td>
+          <td>{row.totalprofit}</td>
+          <td>{row.maturitydate}</td>
+          <td>{row.exmonthlyinstallment}</td>
+        </tr>
+      </MDBTableBody>
+    </MDBTable>
+
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+     
+                        <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>5. Total Exposure </Box>
+                            </td>
+                        </tr>
+                   
+      </MDBTableHead>
+      <MDBTableBody>
+      <tr>
+          <th scope='col'>Total Principal Outstanding</th><th scope='col'>{row.outstanding}</th>
+          
+        </tr>
+        <tr>
+        <th scope='col'>Total Amount (existing facilities and the proposed facility in USD)</th><th scope='col'>{row.outstanding+row.amount}</th>
+          
+        </tr>
+      
+      </MDBTableBody>
+    </MDBTable>
+
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+     
+                        <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>6. Total Exposure </Box>
+                            </td>
+                        </tr>
+                   
+      </MDBTableHead>
+      <MDBTableBody>
+      <tr>
+          <th scope='col'>Monthly Installment under proposed facility</th><th scope='col'>{row.monthlyinstallment}</th>
+          
+        </tr>
+        <tr>
+        <th scope='col'>Monthly salary</th><th scope='col'>{row.netmonthsalary}</th>
+          
+        </tr>
+        <tr>
+        <th scope='col'>DBR</th><th scope='col'>0</th>
+          
+        </tr>
+      </MDBTableBody>
+    </MDBTable>
+
+
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+     
+                        <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>7. Source of Payment </Box>
+                            </td>
+                        </tr>
+                   
+      </MDBTableHead>
+      <MDBTableBody>
+      <tr>
+          <th scope='col'>{row.sourceofpayment}</th>
+          
+        </tr>
+      
+      </MDBTableBody>
+    </MDBTable>
+
+    
+
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+     
+                        <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>8. Proposed Security </Box>
+                            </td>
+                        </tr>
+                   
+      </MDBTableHead>
+      <MDBTableBody>
+      <tr>
+          <th scope='col'>Detail/Description</th>
+          <th scope='col'>Detail/Description/location</th>
+          <th scope='col'>Value</th>
+        </tr>
+        <tr>
+          <th scope='row'>{row.securitydetails}</th>
+          <td>{row.securitydescription}</td>
+          <td>{row.value}</td>
+        </tr>
+        <tr>
+          <td>Status</td>
+          <td colSpan={3}>Nil</td>
+        </tr>
+      </MDBTableBody>
+    </MDBTable>
+
+  
+
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+     
+                        <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>9. Recommendation/Conditions </Box>
+                            </td>
+                        </tr>
+                   
+      </MDBTableHead>
+      <MDBTableBody>
+     
+        <tr>
+      
+          <td>
+          
+{row.condition}
+           
+           </td>
+         
+        </tr>
+       
+      </MDBTableBody>
+    </MDBTable>
+
+    
+    <MDBTable bordered borderColor="primary" >
+      <MDBTableHead>
+     
+                        <tr>
+                            <td colSpan={7}>
+                            <Box sx={{ fontWeight: 'bold', m: 1 }}>Credit Analyst Recommendation. 
+                            
+                            {
+                             user.role === 'CA' && (
+                                <Button variant="outlined" onClick={() => opencaRecommendForm(row)} startIcon={<AddCircleOutlineIcon />}>
+                                  Add
+                                </Button>
+                             )
+                            }
+                            </Box>
+                            </td>
+                        </tr>
+                   
+      </MDBTableHead>
+      <MDBTableBody>
+     
+        <tr>
+      
+          <td>
+            {row.ca ? (
+
+            row.ca
+            ):
+            <Typography>Waiting for credit Analyst recommendation.  </Typography>
+        }</td>
+         
+        </tr>
+       
+      </MDBTableBody>
+    </MDBTable>
+              </MDBCardBody>
+            </MDBCard>
+
+
+            <MDBRow>
+              <MDBCol md="6">
+                <MDBCard className="mb-4 mb-md-0">
+                  <MDBCardBody>
+                    <MDBCardText className="mb-4"><span className="text-primary font-italic me-1">Comments and Recommendations</span> 
+                  
+                    <Button variant="outlined" onClick={() =>openRecommendForm(row)} startIcon={<AddCircleOutlineIcon/>}>
+        Add
+      </Button></MDBCardText>
+
+      {comments.map(row => (
+                    
+                    <MDBCardText className="mb-1" style={{ fontSize: '.77rem' }}>{row.recommendation}  <span className="text-primary font-italic me-1">Recommended by: {row.role}</span></MDBCardText>
+                  ))}
+                   
+                   
+                  </MDBCardBody>
+                </MDBCard>
+              </MDBCol>
+
+              <MDBCol md="6">
+                <MDBCard className="mb-4 mb-md-0">
+                  <MDBCardBody>
+                    <MDBCardText className="mb-4"><span className="text-primary font-italic me-1">Application Documents </span><Button  onClick={() =>openUploadForm(userId)} variant="outlined" startIcon={<CloudUploadIcon/>}>
+        Upload
+      </Button> </MDBCardText>
+                    
+                    {values.map(row => (
+                    
+            <li key={row.id}>
+             
+             <Button onClick={() =>getFile(row)}>{row.fileName}</Button>
+              </li>
+          ))}
+
+          
+                  </MDBCardBody>
+                </MDBCard>
+              </MDBCol>
+            </MDBRow>
+
+            <br/>
+
+            
+              {user?.role === "COM" && (
+              <MDBTable bordered borderColor="primary" >
+                <MDBTableHead>
+
+                  <tr>
+                    <td colSpan={7}>
+                        <Box sx={{ fontWeight: 'bold', m: 1 }}> Credit Commitee Decisions  </Box><span className="text-primary font-italic me-1">Current Status</span>{row.status}
+                    </td>
+                  </tr>
+
+                </MDBTableHead>
+                <MDBTableBody>
+                    {recommended.map((item, i) => (
+                      <tr key={i}>
+                        <th>{item.fullname}</th>
+                        <td><Label color={(item.status === 'Approved' && 'success') || (item.status === 'Declined' && 'error')}>{sentenceCase(item.status)}</Label></td>
+                      </tr>
+                 
+                       
+                  
+                    ))}
+                </MDBTableBody>
+              </MDBTable>
+              )
+              }
+
+              {user?.role === "CA" && (
+                <MDBTable bordered borderColor="primary" >
+                  <MDBTableHead>
+
+                    <tr>
+                      <td colSpan={7}>
+                        <Box sx={{ fontWeight: 'bold', m: 1 }}> Credit Commitee Decisions  </Box><span className="text-primary font-italic me-1">Current Status</span>{row.status}
+                      </td>
+                    </tr>
+
+                  </MDBTableHead>
+                  <MDBTableBody>
+                    {recommended.map((item, i) => (
+                      <tr key={i}>
+                        <th>{item.fullname}</th>
+                        <td><Label color={(item.status === 'Approved' && 'success') || (item.status === 'Declined' && 'error')}>{sentenceCase(item.status)}</Label></td>
+                      </tr>
+
+
+
+                    ))}
+                  </MDBTableBody>
+                </MDBTable>
+              )
+              }
+              {user?.role === "RM" && (
+                <MDBTable bordered borderColor="primary" >
+                  <MDBTableHead>
+
+                    <tr>
+                      <td colSpan={7}>
+                        <Box sx={{ fontWeight: 'bold', m: 1 }}> Credit Commitee Decisions  </Box><span className="text-primary font-italic me-1">Current Status</span>{row.status}
+                      </td>
+                    </tr>
+
+                  </MDBTableHead>
+                  <MDBTableBody>
+                    {recommended.map((item, i) => (
+                      <tr key={i}>
+                        <th>{item.fullname}</th>
+                        <td><Label color={(item.status === 'Approved' && 'success') || (item.status === 'Declined' && 'error')}>{sentenceCase(item.status)}</Label></td>
+                      </tr>
+
+
+
+                    ))}
+                  </MDBTableBody>
+                </MDBTable>
+              )
+              }
+           
+
+    
+<br/>
+            
+          </MDBCol>
+        </MDBRow>
+      </MDBContainer>
+    </section>
+
+
+    <Popup
+                openPopup={openUpload}
+                setUpload={setUpload}
+                title="New Upload"
+            >
+<NewUpload
+uploaddocuments={uploaddocuments}
+setUpload={setUpload}
+/>
+
+
+            </Popup>
+
+            
+    <Popup
+                openPopup={openRecommend}
+                setRecommend={setRecommend}
+                title="Recommendation / Comment"
+            >
+<NewRecommendation
+recommendation={recommendation}
+setRecommend={setRecommend}
+          insernewdata={insernewdata}
+/>
+
+
+            </Popup>
+
+            <Popup
+                openPopup={openPopup}
+                setOpenPopup={setOpenPopup}
+                title="Recommendation Credit Analysist"
+            >
+
+
+<Caupdate
+setOpenPopup={setOpenPopup}
+insernewdata={updatecaStatus}
+/>
+
+
+            </Popup>
+
+
+
+            <Notification
+                notify={notify}
+                setNotify={setNotify}
+            />
+  </>
+  );
+}

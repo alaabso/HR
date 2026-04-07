@@ -1,0 +1,71 @@
+
+        public async Task<IndividualApplication> UpdateCAApplication(IndividualApplication indapplication)
+        {
+            var result = await this.appDbContext.inapplications.FindAsync(indapplication.Id);
+
+            if (result == null)
+            {
+                return null;
+            }
+            else
+            {
+                result.customerid = indapplication.customerid;
+                result.amount = indapplication.amount;
+                result.purpose = indapplication.purpose;
+                result.profitrate = indapplication.profitrate;
+                result.tenure = indapplication.tenure;
+                result.sourceofpayment = indapplication.sourceofpayment;
+                result.monthlyinstallment = indapplication.monthlyinstallment;
+                result.profitamount = indapplication.profitamount;
+                result.contribution = indapplication.contribution;
+                result.securitydescription = indapplication.securitydescription;
+                result.securitydetails = indapplication.securitydetails;
+                result.totalamount = indapplication.totalamount;
+                result.value = indapplication.value;
+                result.CA = indapplication.CA;
+                result.status = indapplication.status;
+
+
+                this.appDbContext.inapplications.Update(result);
+
+                await this.appDbContext.SaveChangesAsync();
+
+                string topeople = "";
+                var people = this.appDbContext.employees.Where(e => e.Title == "Com");
+                int i = 0;
+                //people.Count();
+                foreach (var person in people)
+                {
+                    i++;
+                    if (i < people.Count())
+                    {
+                        topeople += person.Email + ",";
+                    }
+                    else
+                    {
+                        topeople += person.Email;
+                    }
+                }
+
+                var requester = "abdisamadmuseit@gmail.com";
+
+
+                using (MailMessage mail = new MailMessage())
+                {
+                    mail.From = new MailAddress(requester);
+                    mail.To.Add(topeople);
+                    mail.Subject = "New Application";
+                    mail.Body = "New Application is ready, Please login to the Financing app to take action.";
+                    mail.IsBodyHtml = true;
+                    using (SmtpClient smtp = new SmtpClient("smtp.gmail.com", 587))
+                    {
+                        smtp.Credentials = new System.Net.NetworkCredential("abdisamadmuseit@gmail.com", "thggzqbnpviligde");
+                        smtp.EnableSsl = true;
+                        smtp.Send(mail);
+
+                    }
+                }
+
+                return result;
+            }
+        }
